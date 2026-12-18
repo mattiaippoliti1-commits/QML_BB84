@@ -13,6 +13,7 @@ def ge(N, rng):
     return canale_gilbert_elliott(N, Q, 0.10, 0.005, 40, rng)
 
 print(f"{'canale':6s} {'f':>5s} {'QBER medio':>11s} {'atteso':>8s} {'dev. std':>9s}")
+# Confronto tra canale i.i.d. e canale GE, per f=0 e f=0.10.
 for nome, canale in [("iid", iid), ("GE", ge)]:
     for f in [0.0, 0.10]:
         sessioni = genera_sessioni_canale(2000, N, f, canale, N_PUB, seed=2026)
@@ -22,6 +23,7 @@ print(f"dev. std binomiale teorica (f=0): {np.sqrt(Q*(1-Q)/N_PUB):.4f}")
 
 # Compatibilità: con il canale i.i.d. la nuova funzione dà gli STESSI
 # risultati di genera_sessioni (canale_iid non consuma numeri casuali)
+# a e b servono per controllare che genera_sessioni e genera_sessioni_canale siano compatibili, cioè che producano gli stessi errori
 a = genera_sessioni(5, N, 0.1, Q, N_PUB, seed=7)
 b = genera_sessioni_canale(5, N, 0.1, iid, N_PUB, seed=7)
 print("identici:", all(np.array_equal(x[0].errori, y[0].errori) for x, y in zip(a, b)))
