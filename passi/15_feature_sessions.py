@@ -20,7 +20,8 @@ from src.features import NOMI_FEATURE, estrai_feature
 from src.scenari import carica_config, costruisci_canale, griglia
 
 N_SESSIONI = 500
-F = 0.10
+# F = 0.10
+F = 0.05
 N_PUB = 1000
 SEED_H0, SEED_H1 = 1500, 2500   # diversi: H0 e H1 non devono condividere fluttuazioni
 
