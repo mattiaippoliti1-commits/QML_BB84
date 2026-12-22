@@ -83,3 +83,26 @@ def carica(replica, rumore, f, split, cartella="data", consenti_test=False):
     X = np.vstack([X0, X1])
     y = np.r_[np.zeros(len(X0), dtype=int), np.ones(len(X1), dtype=int)]
     return X, y
+
+
+def carica_train_misto(replica, rumore, valori_f, n_per_classe, cartella="data"):
+    """Train con H1 diviso in parti uguali tra le f: il modello non sa quale f avrà Eve.
+
+    Prende le prime sessioni di ogni gruppo: sono indipendenti tra loro,
+    quindi non serve sorteggiarle e il risultato è sempre lo stesso.
+    """
+    if n_per_classe % len(valori_f) != 0:
+        raise ValueError("n_per_classe deve essere divisibile per il numero di f")
+    n_per_f = n_per_classe // len(valori_f)
+
+    blocchi_h1 = []
+    for f in valori_f:
+        X, y = carica(replica, rumore, f, "train", cartella)
+        X0, X1 = X[y == 0], X[y == 1]      # X0 è lo stesso per ogni f
+        if len(X0) < n_per_classe or len(X1) < n_per_f:
+            raise ValueError("sessioni di train insufficienti")
+        blocchi_h1.append(X1[:n_per_f])
+
+    X = np.vstack([X0[:n_per_classe], *blocchi_h1])
+    y = np.r_[np.zeros(n_per_classe, dtype=int), np.ones(n_per_classe, dtype=int)]
+    return X, y

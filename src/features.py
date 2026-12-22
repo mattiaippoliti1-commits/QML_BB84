@@ -104,7 +104,8 @@ def qber_fondo(errori, w=W_FONDO, quota=0.5):
 
 # Ordine delle colonne nella matrice delle feature (uguale per tutti i modelli)
 NOMI_FEATURE = ("qber", "delta_zx", "dispersione", "qber_fondo")
-
+# Sottoinsieme usato dai modelli appresi: delta_zx è solo un controllo negativo
+FEATURE_MODELLI = ("qber", "dispersione", "qber_fondo")
 
 def estrai_feature(pubblico):
     """Vettore delle feature di UNA sessione, calcolato solo dal Pubblico.
