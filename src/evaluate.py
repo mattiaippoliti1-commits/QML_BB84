@@ -3,7 +3,7 @@
 Convenzione: punteggio più alto = più sospetto. Allarme se punteggio > soglia.
 """
 import numpy as np
-
+from sklearn.metrics import roc_auc_score
 
 def calibra_soglia(punteggi_h0, fpr_target):
     """Soglia più bassa che produce al massimo fpr_target falsi allarmi su punteggi_h0."""
@@ -52,3 +52,14 @@ def tasso_allarmi(punteggi, soglia, gamma=0.0):
     """
     punteggi = np.asarray(punteggi)
     return float(np.mean(punteggi > soglia) + gamma * np.mean(punteggi == soglia))
+
+
+def metriche(punteggi_h0, punteggi_h1, fpr_target=(0.01, 0.05)):
+    """Lista [TPR a ogni FPR richiesto..., AUC], con soglia calibrata su punteggi_h0."""
+    valori = []
+    for fpr in fpr_target:
+        soglia, gamma = calibra_soglia_randomizzata(punteggi_h0, fpr)
+        valori.append(tasso_allarmi(punteggi_h1, soglia, gamma))
+    y = np.r_[np.zeros(len(punteggi_h0)), np.ones(len(punteggi_h1))]
+    valori.append(float(roc_auc_score(y, np.r_[punteggi_h0, punteggi_h1])))
+    return valori

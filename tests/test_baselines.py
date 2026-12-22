@@ -4,6 +4,9 @@ import pytest
 from src.baselines import COLONNE, crea_logistica
 from src.dataset import carica_train_misto, etichetta_f
 from src.features import NOMI_FEATURE
+from sklearn.metrics import roc_auc_score
+from src.baselines import COLONNE, GRIGLIA_RBF, cerca_svm_rbf, crea_logistica
+
 
 VALORI_F = (0.05, 0.10, 0.20)
 
@@ -63,3 +66,25 @@ def test_standardizzazione_calcolata_solo_sul_train():
     np.testing.assert_allclose(scaler.mean_, X[:, COLONNE].mean(axis=0))
     modello.decision_function(X + 100)   # usare il modello non cambia lo scaler
     np.testing.assert_allclose(scaler.mean_, X[:, COLONNE].mean(axis=0))
+
+
+def test_svm_rbf_impara_un_confine_non_lineare():
+    # H1 lontano dal centro, H0 vicino: nessuna retta li separa
+    rng = np.random.default_rng(1)
+    X = rng.normal(size=(300, len(NOMI_FEATURE)))
+    raggio = np.linalg.norm(X[:, COLONNE], axis=1)
+    y = (raggio > np.median(raggio)).astype(int)
+    train, val = slice(0, 200), slice(200, 300)
+
+    svm = cerca_svm_rbf(X[train], y[train])
+    logistica = crea_logistica().fit(X[train], y[train])
+    assert roc_auc_score(y[val], svm.decision_function(X[val])) > 0.9
+    assert roc_auc_score(y[val], logistica.decision_function(X[val])) < 0.7
+
+
+def test_svm_rbf_riproducibile_e_dentro_la_griglia():
+    X, y = dati_separabili()
+    a, b = cerca_svm_rbf(X, y), cerca_svm_rbf(X, y)
+    assert a.best_params_ == b.best_params_
+    for nome, valore in a.best_params_.items():
+        assert valore in GRIGLIA_RBF[nome]

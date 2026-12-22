@@ -3,6 +3,7 @@ import pytest
 
 from src.evaluate import calibra_soglia, tasso_allarmi
 from src.evaluate import calibra_soglia, calibra_soglia_randomizzata, tasso_allarmi
+from src.evaluate import metriche  
 
 def test_caso_a_mano():
     # 10 punteggi, FPR 20% -> 2 falsi allarmi (9 e 10), soglia 8
@@ -75,3 +76,9 @@ def test_randomizzata_punteggio_inutile_da_tpr_uguale_a_fpr():
     # Punteggio costante: nessuna informazione, quindi TPR = FPR
     soglia, gamma = calibra_soglia_randomizzata(np.ones(100), 0.05)
     assert tasso_allarmi(np.ones(100), soglia, gamma) == pytest.approx(0.05)
+
+
+def test_metriche_separazione_perfetta_e_nulla():
+    h0 = np.arange(100)
+    assert metriche(h0, h0 + 1000) == pytest.approx([1, 1, 1])
+    assert metriche(np.ones(100), np.ones(100)) == pytest.approx([0.01, 0.05, 0.5])
