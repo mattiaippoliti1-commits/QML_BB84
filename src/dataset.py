@@ -7,7 +7,7 @@ ricavato deterministicamente dalle sue coordinate: il dataset è
 import zlib
 
 import numpy as np
-
+from pathlib import Path
 from src.bb84 import genera_sessioni_canale
 from src.features import estrai_feature
 
@@ -57,9 +57,6 @@ def genera_gruppo(n_sessioni, N, n_pub, f, canale, chiave):
     sessioni = genera_sessioni_canale(n_sessioni, N, f, canale, n_pub, chiave)
     return np.array([estrai_feature(pub) for pub, _ in sessioni])
 
-
-
-from pathlib import Path
 
 
 def etichetta_f(f):

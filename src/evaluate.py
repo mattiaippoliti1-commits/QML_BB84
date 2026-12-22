@@ -24,7 +24,31 @@ def calibra_soglia(punteggi_h0, fpr_target):
     decrescenti = np.sort(punteggi_h0)[::-1]
     return float(decrescenti[k])
 
+# Deprecato!!!!
+# def tasso_allarmi(punteggi, soglia):
+#     """Frazione di sessioni segnalate: è l'FPR se sono H0, il TPR se sono H1."""
+#     return float(np.mean(np.asarray(punteggi) > soglia))
 
-def tasso_allarmi(punteggi, soglia):
-    """Frazione di sessioni segnalate: è l'FPR se sono H0, il TPR se sono H1."""
-    return float(np.mean(np.asarray(punteggi) > soglia))
+
+def calibra_soglia_randomizzata(punteggi_h0, fpr_target):
+    """Soglia e probabilità gamma di allarme sul pareggio (punteggio == soglia).
+
+    Con gamma l'FPR su punteggi_h0 è esattamente fpr_target anche se i
+    punteggi sono discreti (test randomizzato di Neyman-Pearson).
+    """
+    punteggi_h0 = np.asarray(punteggi_h0, dtype=float)
+    soglia = calibra_soglia(punteggi_h0, fpr_target)
+
+    fpr_sopra = np.mean(punteggi_h0 > soglia)      # falsi allarmi già spesi
+    massa_pareggio = np.mean(punteggi_h0 == soglia)  # mai zero: la soglia è uno dei punteggi
+    gamma = (fpr_target - fpr_sopra) / massa_pareggio
+    return soglia, float(np.clip(gamma, 0.0, 1.0))  # clip: solo arrotondamenti
+
+
+def tasso_allarmi(punteggi, soglia, gamma=0.0):
+    """Frazione (attesa) di sessioni segnalate: FPR se sono H0, TPR se sono H1.
+
+    I punteggi uguali alla soglia contano gamma; con gamma = 0 non danno allarme.
+    """
+    punteggi = np.asarray(punteggi)
+    return float(np.mean(punteggi > soglia) + gamma * np.mean(punteggi == soglia))
