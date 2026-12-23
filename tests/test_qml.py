@@ -5,6 +5,11 @@ from qiskit.quantum_info import Statevector
 
 from src.qml import COPPIE, gram, stati
 
+from sklearn.svm import SVC
+
+from src.qml import (COPPIE, GRIGLIA_QUANTUM, SVMQuantistica, cerca_svm_quantum,
+                     gram, stati)
+
 OPZIONI = [(1, False), (1, True), (2, False), (2, True)]
 
 
@@ -69,3 +74,42 @@ def test_entanglement_cambia_il_kernel(X):
 def test_numero_di_feature_sbagliato():
     with pytest.raises(ValueError):
         stati(np.zeros((10, 4)), 0.5)
+
+
+@pytest.fixture
+def dati():
+    """Due classi con centri diversi, 4 colonne come i file .npz."""
+    rng = np.random.default_rng(26)
+    X = np.vstack([rng.normal(0, 1, (60, 4)), rng.normal(1.5, 1, (60, 4))])
+    return X, np.repeat([0, 1], 60)
+
+
+def test_svm_uguale_a_svc_con_kernel_calcolato_a_mano(dati):
+    X, y = dati
+    X = X[:, :3]
+    modello = SVMQuantistica(C=10, s=0.3).fit(X[::2], y[::2])
+    riferimento = SVC(C=10, kernel=lambda A, B: gram(A, B, 0.3)).fit(X[::2], y[::2])
+    np.testing.assert_allclose(modello.decision_function(X[1::2]),
+                               riferimento.decision_function(X[1::2]), atol=1e-8)
+
+
+def test_punteggio_alto_significa_sospetto(dati):
+    X, y = dati
+    s = cerca_svm_quantum(X, y).decision_function(X)
+    assert s[y == 1].mean() > s[y == 0].mean()
+
+
+def test_ricerca_usa_la_griglia_e_passa_entanglement(dati):
+    X, y = dati
+    ricerca = cerca_svm_quantum(X, y, entanglement=False)
+    assert len(ricerca.cv_results_["params"]) == 20
+    assert ricerca.best_params_["svmquantistica__s"] in GRIGLIA_QUANTUM["svmquantistica__s"]
+    assert ricerca.best_estimator_[-1].entanglement is False
+
+
+def test_delta_zx_non_viene_usata(dati):
+    X, y = dati
+    modello = cerca_svm_quantum(X, y)
+    X2 = X.copy()
+    X2[:, 1] = 1000          # colonna delta_zx: controllo negativo
+    np.testing.assert_allclose(modello.decision_function(X2), modello.decision_function(X))

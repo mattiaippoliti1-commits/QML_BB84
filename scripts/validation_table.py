@@ -1,6 +1,6 @@
-"""Tabella delle baseline sul validation set (tutte le repliche e gli scenari).
+"""Tabella di tutti i modelli sul validation set (tutte le repliche e gli scenari).
 
-Scrive results/validation_baselines.csv, una riga per misura, e stampa
+Scrive results/validation_models.csv, una riga per misura, e stampa
 media ± deviazione standard tra le repliche.
 """
 import csv
@@ -11,14 +11,15 @@ import numpy as np
 from src.baselines import addestra_baseline
 from src.dataset import carica, carica_train_misto
 from src.evaluate import metriche
+from src.qml import cerca_svm_quantum
 
 REPLICHE = range(5)
 RUMORI = ("iid_fisso", "ge_fisso", "iid_variabile", "ge_variabile")
 VALORI_F = (0.05, 0.10, 0.20)
 METRICHE = ("TPR@1%", "TPR@5%", "AUC")
-METODI = ("qber", "logistica", "rbf")
+METODI = ("qber", "logistica", "rbf", "quantum", "senza_ent")
 N_TRAIN = 300   # per classe
-USCITA = Path("results/validation_baselines.csv")
+USCITA = Path("results/validation_models.csv")
 
 
 def main():
@@ -27,6 +28,8 @@ def main():
         for r in REPLICHE:
             X, y = carica_train_misto(r, rumore, VALORI_F, N_TRAIN)
             modelli = addestra_baseline(X, y)
+            modelli["quantum"] = cerca_svm_quantum(X, y).decision_function
+            modelli["senza_ent"] = cerca_svm_quantum(X, y, entanglement=False).decision_function
             for f in VALORI_F:
                 X_val, y_val = carica(r, rumore, f, "val")
                 for metodo in METODI:
