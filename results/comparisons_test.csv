@@ -1,0 +1,5 @@
+rumore,a,b,media,dev_std,t_basso,t_alto,boot_basso,boot_alto,verdetto
+ge_fisso,quantum,qber,0.34861,0.03252,0.32534,0.37187,0.32827,0.37433,migliore
+ge_variabile,quantum,qber,0.3576,0.05744,0.31652,0.39869,0.33016,0.38608,migliore
+ge_fisso,quantum,rbf,0.0042,0.01532,-0.00676,0.01516,-0.00748,0.01405,equivalenti
+ge_variabile,quantum,rbf,-0.01375,0.02859,-0.0342,0.0067,-0.02775,0.00215,equivalenti
