@@ -2,7 +2,7 @@ import numpy as np
 import pytest
 
 from src.evaluate import bootstrap_appaiato, ic_t, valuta_su_test
-
+from src.evaluate import bootstrap_appaiato, ic_t, valuta_su_test, verdetto
 
 def punteggi_finti(seed=0, n=500):
     rng = np.random.default_rng(seed)
@@ -50,3 +50,15 @@ def test_ic_t_a_mano():
 def test_ic_t_una_sola_replica():
     with pytest.raises(ValueError):
         ic_t([0.1])
+
+@pytest.mark.parametrize("basso, alto, atteso", [
+    (0.10, 0.30, "migliore"),
+    (0.01, 0.08, "migliore"),
+    (-0.30, -0.10, "peggiore"),
+    (-0.02, 0.03, "equivalenti"),
+    (0.01, 0.03, "differenza reale ma trascurabile"),
+    (-0.03, -0.01, "differenza reale ma trascurabile"),
+    (-0.07, 0.02, "inconcludente"),
+])
+def test_verdetto_segue_il_piano(basso, alto, atteso):
+    assert verdetto(basso, alto) == atteso

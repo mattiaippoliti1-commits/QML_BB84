@@ -105,3 +105,14 @@ def ic_t(differenze, livello=0.95):
     t = stats.t.ppf((1 + livello) / 2, df=d.size - 1)
     margine = t * d.std(ddof=1) / np.sqrt(d.size)
     return float(d.mean()), float(d.mean() - margine), float(d.mean() + margine)
+
+
+def verdetto(basso, alto, margine=0.05):
+    """Applica all'IC di una differenza le regole di docs/analysis_plan.md."""
+    diverso = basso > 0 or alto < 0
+    equivalente = -margine <= basso and alto <= margine
+    if diverso and equivalente:
+        return "differenza reale ma trascurabile"
+    if diverso:
+        return "migliore" if basso > 0 else "peggiore"
+    return "equivalenti" if equivalente else "inconcludente"
