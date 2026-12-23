@@ -4,6 +4,7 @@ Convenzione: punteggio più alto = più sospetto. Allarme se punteggio > soglia.
 """
 import numpy as np
 from sklearn.metrics import roc_auc_score
+from scipy import stats
 
 def calibra_soglia(punteggi_h0, fpr_target):
     """Soglia più bassa che produce al massimo fpr_target falsi allarmi su punteggi_h0."""
@@ -63,3 +64,44 @@ def metriche(punteggi_h0, punteggi_h1, fpr_target=(0.01, 0.05)):
     y = np.r_[np.zeros(len(punteggi_h0)), np.ones(len(punteggi_h1))]
     valori.append(float(roc_auc_score(y, np.r_[punteggi_h0, punteggi_h1])))
     return valori
+
+
+def valuta_su_test(val_h0, test_h0, test_h1, fpr_target):
+    """(TPR, FPR reale) sul test, con soglia calibrata sugli H0 del validation."""
+    soglia, gamma = calibra_soglia_randomizzata(val_h0, fpr_target)
+    return tasso_allarmi(test_h1, soglia, gamma), tasso_allarmi(test_h0, soglia, gamma)
+
+
+def bootstrap_appaiato(punteggi, fpr_target, n_boot=2000, seed=0):
+    """Ricampiona le sessioni e ricalcola TPR e FPR reale di ogni metodo.
+
+    punteggi = {metodo: (val_h0, test_h0, test_h1)}, con le sessioni nello
+    stesso ordine per tutti i metodi. Restituisce {metodo: array (n_boot, 2)}
+    con colonne TPR e FPR reale. I modelli restano fissi.
+    """
+    gruppi = {m: [np.asarray(g, dtype=float) for g in terna]
+              for m, terna in punteggi.items()}
+    dimensioni = {tuple(len(g) for g in terna) for terna in gruppi.values()}
+    if len(dimensioni) != 1:
+        raise ValueError("i metodi devono avere punteggi sulle stesse sessioni")
+    dimensioni = dimensioni.pop()
+
+    rng = np.random.default_rng(seed)
+    risultati = {m: np.empty((n_boot, 2)) for m in gruppi}
+    for b in range(n_boot):
+        # Indici estratti UNA volta per giro e usati da tutti i metodi: è l'appaiamento
+        indici = [rng.integers(0, n, size=n) for n in dimensioni]
+        for m, terna in gruppi.items():
+            ricampionati = [g[i] for g, i in zip(terna, indici)]
+            risultati[m][b] = valuta_su_test(*ricampionati, fpr_target)
+    return risultati
+
+
+def ic_t(differenze, livello=0.95):
+    """(media, estremo basso, estremo alto): IC t di Student, un valore per replica."""
+    d = np.asarray(differenze, dtype=float)
+    if d.ndim != 1 or d.size < 2:
+        raise ValueError("servono almeno 2 repliche in un array 1D")
+    t = stats.t.ppf((1 + livello) / 2, df=d.size - 1)
+    margine = t * d.std(ddof=1) / np.sqrt(d.size)
+    return float(d.mean()), float(d.mean() - margine), float(d.mean() + margine)
