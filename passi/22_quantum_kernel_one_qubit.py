@@ -3,6 +3,9 @@ import numpy as np
 from qiskit import QuantumCircuit
 from qiskit.quantum_info import Statevector
 
+# Spiegazione: il kernel quantistico è definito come la fedeltà tra due stati quantistici preparati da 
+# due vettori di input x1 e x2. In questo esempio, il kernel è calcolato usando un solo qubit, 
+# con una porta Hadamard seguita da una rotazione di fase dipendente dall'input.
 
 def stato(x, s):
     """Stato dopo H e P(2*s*x): (|0> + e^{i 2 s x}|1>) / sqrt(2)."""
