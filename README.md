@@ -23,6 +23,7 @@ pip install -r requirements.txt
 All commands are run from the repository root.
 
 ```bash
+python3 -m scripts.run_all             # regenerate data, results and figures
 python3 -m pytest                      # run the whole test suite
 python3 -m passi.12_ge_channel_session # run a step-by-step script (no .py)
 ```
@@ -30,12 +31,28 @@ python3 -m passi.12_ge_channel_session # run a step-by-step script (no .py)
 ## Repository structure
 
 ```
+docs/
+  analysis_plan.md     analysis plan, written before opening the test set
+configs/
+  scenarios.yaml       scenario grid (noise, f, n)
 src/
-  bb84.py       BB84 simulator: Alice, Eve (intercept-resend), channel, Bob,
-                sifting, public sample
-  channels.py   channel models: i.i.d. and Gilbert-Elliott (burst noise)
-tests/          pytest test suite
-passi/          step-by-step scripts that build and check the simulator
+  bb84.py              BB84 simulator: Alice, Eve, channel, Bob, sifting, public sample
+  channels.py          channel models: i.i.d. and Gilbert-Elliott (burst noise)
+  scenari.py           scenario grid loader
+  features.py          features extracted from the public sample
+  dataset.py           deterministic seeds, train/val/test loading
+  baselines.py         QBER threshold, logistic regression, RBF-kernel SVM
+  qml.py               3-qubit feature map, quantum kernel, SVM
+  evaluate.py          threshold calibration, bootstrap, confidence intervals
+scripts/
+  run_all.py           full pipeline
+  make_datasets.py     simulate all sessions and save their features
+  compute_scores.py    train the models and save one score per session
+  analyze_scores.py    result tables, confidence intervals, verdicts
+  make_figures.py      final figures
+tests/                 pytest test suite
+passi/                 step-by-step scripts that build and check each part
+results/               generated; only the two final test tables are committed
 ```
 
 ## Model
@@ -63,8 +80,35 @@ sample of `n_pub` bits.
 
 **Expected QBER** with attack fraction `f`: `q̄ + f(1 − 2q̄)/4`.
 
+## Results
+
+Test set, `f = 0.05`, difference in true positive rate (TPR) at a nominal 1%
+false positive rate, mean over 10 replicas with 95% t confidence interval.
+
+| Comparison | Noise | TPR difference | 95% CI |
+|---|---|---|---|
+| Quantum kernel − QBER threshold | Gilbert-Elliott, fixed | +0.349 | [+0.325, +0.372] |
+| Quantum kernel − QBER threshold | Gilbert-Elliott, variable | +0.358 | [+0.317, +0.399] |
+| Quantum kernel − RBF kernel | Gilbert-Elliott, fixed | +0.004 | [−0.007, +0.015] |
+| Quantum kernel − RBF kernel | Gilbert-Elliott, variable | −0.014 | [−0.034, +0.007] |
+
+With burst noise the QML model detects far more attacks than the QBER
+threshold, but a classical RBF kernel on the same features is equivalent
+within ±0.05: **the gain is not a quantum advantage**. With i.i.d. noise no
+model beats the threshold, as expected from the Neyman-Pearson lemma.
+
+The quantum kernel is simulated exactly on a classical computer: these results
+say nothing about performance on quantum hardware.
+
 ## Reproducibility
+
+`python3 -m scripts.run_all` rebuilds everything from the seeds. Long steps are
+skipped when their output already exists. The committed test tables are the
+reference: after a full run, `git diff results/` shows any difference. Changes
+of about 0.0002 are expected on a different CPU (floating-point rounding in the
+SVM solver). A full run takes about 20 minutes on two CPU cores.
 
 Every session gets its own random generator, derived from a master seed with
 `numpy.random.SeedSequence.spawn`. The same seed always gives the same
-sessions; training and test data must use different master seeds.
+sessions. Training, validation and test data use different seeds. The test set
+was opened once, at the commit tagged `pre-test`.
